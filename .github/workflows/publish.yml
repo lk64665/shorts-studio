@@ -1,0 +1,33 @@
+name: Publish Shorts
+on:
+  workflow_dispatch:
+  schedule:
+    # 09:07, 12:07, 15:07, 18:07, 21:07 India time. GitHub can delay schedules.
+    - cron: '37 3,6,9,12,15 * * *'
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: shorts-publisher
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'lk64665/shorts-studio' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      STUDIO_URL: https://crashingcarskid-studio.vercel.app
+      HF_HUB_DISABLE_PROGRESS_BARS: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install processing tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          python -m pip install -r worker/requirements.txt --quiet
+      - name: Process one queued Short
+        run: python worker/publish.py

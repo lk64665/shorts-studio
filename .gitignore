@@ -1,0 +1,7 @@
+node_modules/
+.env*
+__pycache__/
+*.mp4
+*.srt
+data/
+secrets.json
