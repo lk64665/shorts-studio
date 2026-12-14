@@ -35,3 +35,5 @@ class CaptionTests(unittest.TestCase):
         self.assertEqual(post_caption('123456'),'Gaming clip\n\n#Shorts')
         self.assertEqual(post_caption('title','Review this'), 'Review this\n\n#Shorts')
         self.assertEqual(post_caption('title', enabled=False), '#Shorts')
+        self.assertIn('Speech excerpt (auto): That was close', post_caption('12345', speech='That was close'))
+        self.assertEqual(post_caption('title', 'Owner override', speech='Not this'), 'Owner override\n\n#Shorts')

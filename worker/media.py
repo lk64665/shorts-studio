@@ -44,11 +44,31 @@ def inspect_source(path):
     return {'duration': duration, 'has_audio': True, 'width': width, 'height': height}
 
 
-def post_caption(title, override='', enabled=True):
+def speech_preview(path):
+    """Optional local transcription for metadata; never edits or saves the source."""
+    from faster_whisper import WhisperModel
+    model = WhisperModel('base', device='cpu', compute_type='int8')
+    segments, _ = model.transcribe(str(path), task='translate', vad_filter=True,
+                                   no_speech_threshold=0.7, condition_on_previous_text=False)
+    lines = []
+    for seg in segments:
+        if seg.no_speech_prob < 0.5 and seg.avg_logprob >= -1.0 and seg.text.strip():
+            lines.append(seg.text.strip())
+        if sum(map(len, lines)) >= 200:
+            break
+    return ' '.join(lines)
+
+
+def post_caption(title, override='', enabled=True, speech=''):
     """Publish caption text only; the source and its audio are never altered."""
     if not enabled:
         return '#Shorts'
     normalize = lambda s: re.sub(r'[<>\s]+', ' ', str(s or '')).strip()[:200]
-    inferred = normalize(title)
-    line = normalize(override) or (inferred if re.search(r'[A-Za-z]{2,}', inferred) else 'Gaming clip')
+    inferred, excerpt = normalize(title), normalize(speech)
+    line = normalize(override)
+    if not line:
+        if excerpt:
+            line = f'Gameplay clip\n\nSpeech excerpt (auto): {excerpt}'
+        else:
+            line = inferred if re.search(r'[A-Za-z]{2,}', inferred) else 'Gaming clip'
     return f'{line}\n\n#Shorts'

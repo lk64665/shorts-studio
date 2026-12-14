@@ -7,7 +7,7 @@ Hosted browser controls on Vercel, private durable queue on Supabase, and schedu
 - Vercel: serve `public` and `api/studio.js` using Node 24. Environment: `APP_URL`, `ADMIN_KEY`, `SESSION_KEY` (32 random bytes as hex), `BRIDGE_URL`, `BRIDGE_KEY`, `OWNER_EMAIL`, `WORKER_REPO`, `WORKER_REPO_ID`, `WORKER_OWNER_ID`.
 - Supabase: apply `schema.sql`; deploy `bridge.ts` after replacing `__BRIDGE_SHA256__` with the SHA-256 of `BRIDGE_KEY`. The bridge authenticates every request itself. Tables have RLS and no grants to browser roles. Only the backend service role can access them. Never commit the actual bridge key.
 - Seed `studio_settings` with a `config` row: `{folders:[],enabled:false,rights:false,privacy:"private",captions:true,kids:false,synthetic:false,hook:""}`.
-- The owner opens the dashboard using their random access key. Google Web OAuth client credentials and refresh tokens are encrypted using AES-GCM before database storage. The backend checks the owner email and connected channel.
+- The owner opens the dashboard using their random access key. Google Web OAuth client credentials and refresh tokens are encrypted using AES-GCM before database storage. The backend checks the verified Google identity and connected channel. Optionally set a server-only `EXPECTED_CHANNEL_ID` for a single authorized YouTube channel. In that mode, an owner-authenticated dashboard session may connect a different Google account only when Google confirms that exact channel; without it, the configured owner email is required.
 - The worker obtains GitHub OIDC tokens. The API verifies issuer, audience, immutable repository/owner IDs, main branch, scheduled/manual event, and exact workflow identity. No Google refresh token or backend key is stored in GitHub. Public source and logs contain no video bundles or private queue records.
 
 ## Workflow
@@ -21,7 +21,7 @@ Each run processes at most one file. The database enforces five reservations per
 ## Media behavior and limits
 
 - Recursive Drive indexing checkpoints each page. Exact source checksum deduplication; downloaded SHA-256 prevents duplicate uploads. Re-encoded copies are not recognized as identical.
-- Captions are text in the YouTube description, not hardcoded subtitles. The title comes from the source filename; the description uses that title or an optional operator-supplied caption. Numeric-only source names use a generic gameplay caption. No paid AI API.
+- Captions are text in the YouTube description, not hardcoded subtitles. With captions enabled, an operator-supplied caption takes precedence; otherwise the worker uses local Whisper to extract a short, labeled speech excerpt when one is available. For non-speech footage it uses the source title or a neutral gaming caption rather than inventing what happened. Recognition/translation can be wrong. No paid AI API.
 - Eligible source bytes are sent unchanged. The worker never upscales, crops or re-encodes. YouTube may still transcode playback copies.
 - Holds clips below 720 × 1280, non-vertical video, files without audible sound, invalid formats, and files over 180 seconds or 500 MB. Requires a compatible MP4 (H.264 and AAC). No archive extraction or Drive shortcut expansion.
 - Media is downloaded to a temporary runner directory, removed after processing, and never uploaded as a public GitHub artifact. History contains links to the resulting YouTube videos.

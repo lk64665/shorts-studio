@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 from urllib.parse import quote
 import requests
-from media import inspect_source, post_caption
+from media import inspect_source, post_caption, speech_preview
 
 BASE = os.environ['STUDIO_URL'].rstrip('/')
 
@@ -78,7 +78,11 @@ def publish():
             info=inspect_source(source)
             with source.open('rb') as f:digest=hashlib.file_digest(f,'sha256').hexdigest()
             title=job['title']
-            description=post_caption(title, config.get('hook',''), config.get('captions',True))
+            use_caption=config.get('captions',True); override=config.get('hook',''); speech=''
+            if use_caption and not override.strip():
+                try:speech=speech_preview(source)
+                except Exception:print('Speech preview unavailable; using a neutral caption.')
+            description=post_caption(title, override, use_caption, speech)
             from google.oauth2.credentials import Credentials
             from googleapiclient.discovery import build
             from googleapiclient.http import MediaFileUpload

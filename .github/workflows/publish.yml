@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
+      HF_HUB_DISABLE_PROGRESS_BARS: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
       STUDIO_URL: https://crashingcarskid-studio.vercel.app
     steps:
       - uses: actions/checkout@v4

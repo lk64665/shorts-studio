@@ -27,12 +27,12 @@ module.exports=async(req,res)=>{
    const r=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code:String(req.query.code||''),client_id:c.client_id,client_secret:c.client_secret,redirect_uri:BASE+'/api/studio?action=callback',grant_type:'authorization_code',code_verifier:state.verifier}),signal:AbortSignal.timeout(15000)});
    if(!r.ok)throw Error('Google sign-in failed');const t=await r.json();
    const {jwtVerify,createRemoteJWKSet}=await import('jose');const {payload}=await jwtVerify(t.id_token,createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs')),{issuer:['https://accounts.google.com','accounts.google.com'],audience:c.client_id});
-   if(payload.email!==process.env.OWNER_EMAIL||!payload.email_verified)throw Error('Use the owner Google account');
    const granted=new Set(String(t.scope||'').split(' '));if(SCOPES.filter(x=>x.startsWith('https://')).some(x=>!granted.has(x)))throw Error('Approve Drive and YouTube permissions to continue');
-   const cr=await fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true',{headers:{Authorization:'Bearer '+t.access_token},signal:AbortSignal.timeout(15000)});if(!cr.ok)throw Error('Could not verify YouTube channel');const channels=(await cr.json()).items;if(channels?.length!==1)throw Error('Select one YouTube channel during sign-in');
+   const cr=await fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true',{headers:{Authorization:'Bearer '+t.access_token},signal:AbortSignal.timeout(15000)});if(!cr.ok)throw Error('Could not verify YouTube channel');const channels=(await cr.json()).items;
+   const channel=S.selectOAuthChannel(payload,channels,{ownerEmail:process.env.OWNER_EMAIL,expectedChannelId:process.env.EXPECTED_CHANNEL_ID});
    if(!t.refresh_token)throw Error('No offline permission received. Reconnect with consent.');
    await save('google_token',S.seal({...t,expires_at:Date.now()+t.expires_in*1000}));
-   const config=await setting('config');await save('config',{...config,enabled:false,channel_id:channels[0].id,channel_name:channels[0].snippet.title});
+   const config=await setting('config');await save('config',{...config,enabled:false,channel_id:channel.id,channel_name:channel.snippet.title});
    await save('scan',{folders:config.folders.map(id=>({id,page:null})),visited:[],done:false});
    res.setHeader('Set-Cookie',S.cookieValue('oauth','',0));return res.redirect(303,'/');
   }
