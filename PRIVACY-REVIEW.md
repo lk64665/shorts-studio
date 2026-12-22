@@ -16,7 +16,7 @@ Only queue media you have permission to publish. Check destination, visibility a
 
 ## Access, correction or deletion
 
-Private contact pending. Never post personal details, tokens or documents in public issues.
+Email Contactlakshaybansal@gmail.com with the app name and your request. Never send passwords or access tokens.
 
 ## Before publishing
 
